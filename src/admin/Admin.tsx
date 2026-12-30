@@ -43,6 +43,7 @@ import { Skeleton, Retry, useRefresh } from "../loading";
 import Agenda from "./Agenda";
 import { Messages, Preferences } from "./Other";
 import "./admin.css";
+import "./studio.css";
 const demo = import.meta.env.DEV && import.meta.env.MODE === "demo";
 function Logo() {
   return (
@@ -235,6 +236,7 @@ export default function Admin() {
   if (!data)
     return (
       <div className="bb login">
+        <div className="loginPortrait" aria-hidden="true" />
         {loc.pathname !== "/admin/login" && (
           <Navigate to="/admin/login" replace />
         )}
@@ -246,7 +248,11 @@ export default function Admin() {
             void run(
               token ? "reset" : recover ? "recover" : "login",
               token ? { ...b, token } : b,
-              token ? "Senha alterada." : recover ? "Confira seu e-mail." : "",
+              token
+                ? "Senha alterada."
+                : recover
+                  ? "Se o e-mail estiver cadastrado, você receberá o link."
+                  : "",
             );
           }}
         >
@@ -367,12 +373,16 @@ export default function Admin() {
               >
                 <I />
                 {label}
+                {url === "/mensagens" &&
+                  data.chats.some((c) =>
+                    c.messages.some((m) => !m.mine && !m.seen),
+                  ) && <i className="unreadDot" />}
               </NavLink>
             ))}
           </nav>
-          <div className="motto">
-            Beleza, identidade e estilo em cada detalhe.
-          </div>
+          <Link className="siteLink" to="/">
+            <ExternalLink /> Ver site
+          </Link>
           <button className="exit" onClick={logout}>
             <LogOut /> Sair
           </button>
@@ -397,6 +407,7 @@ export default function Admin() {
             >
               {menu ? <X /> : <Menu />}
             </button>
+            <span className="barTitle">{p.business}</span>
             {home && (
               <Query
                 value={q}
@@ -434,13 +445,17 @@ export default function Admin() {
                     .slice(0, 2)
                 )}
               </span>
+              <span className="accountName">{p.name}</span>
               <ChevronDown size={18} />
             </button>
             {pop && (
               <div className="surface popup stack">
                 {pop === "user" ? (
                   <>
-                    <b>{p.name}</b>
+                    <b>
+                      {p.name}
+                      <small>{p.email}</small>
+                    </b>
                     <Link to="/admin/configuracoes" onClick={() => show("")}>
                       <UserRound />
                       Configurações

@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 import { useState } from "react";
 import {
   CalendarDays,
@@ -15,6 +17,8 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import {
+  br,
+  today,
   Heading,
   Icon,
   Modal,
@@ -244,7 +248,7 @@ export default function Catalog({
   q: string;
   search: (v: string) => void;
 }) {
-  const { data: d, run, ask, stale } = usePanel(),
+  const { data: d, run, ask } = usePanel(),
     [status, filter] = useState("Todos"),
     [cat, category] = useState(""),
     [edit, set] = useState<Model | null | undefined>();
@@ -257,7 +261,7 @@ export default function Catalog({
   const { rows, pager } = usePage(all, dashboard ? 4 : 6, q + status + cat);
   const tools = (
     <div className="line tools">
-      <Query value={q} set={search} label="Buscar Trança..." />
+      {!dashboard && <Query value={q} set={search} label="Buscar Trança..." />}
       <select
         aria-label="Status"
         value={status}
@@ -332,7 +336,17 @@ export default function Catalog({
       />
     </div>
   );
-  const sub = "Gerencie os modelos já cadastrados.";
+  const sub =
+    d.catalog.filter((s) => s.active).length + " modelos ativos no catálogo";
+  const now = Date.now();
+  const upcoming = d.bookings
+    .filter(
+      (b) =>
+        ["Pendente", "Confirmado"].includes(b.status) &&
+        Date.parse(b.day + "T" + b.time + ":00-03:00") >= now,
+    )
+    .sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time))
+    .slice(0, 3);
   return (
     <>
       {dashboard ? (
@@ -343,9 +357,27 @@ export default function Catalog({
               <em>!</em>
             </>
           }
-          sub="Gerencie suas tranças, agendamentos e muito mais."
+          sub={new Intl.DateTimeFormat("pt-BR", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            timeZone: "America/Sao_Paulo",
+          }).format(now)}
         >
-          {!stale&&<span className="online">Seu perfil está ativo</span>}
+          <button
+            className="primary"
+            onClick={() => {
+              search("");
+              requestAnimationFrame(() =>
+                document
+                  .querySelector<HTMLInputElement>("#cadastro input[name=name]")
+                  ?.focus(),
+              );
+            }}
+          >
+            <Plus />
+            Nova trança
+          </button>
         </Heading>
       ) : (
         <>
@@ -355,7 +387,6 @@ export default function Catalog({
               Cadastrar Trança
             </button>
           </Heading>
-          {tools}
         </>
       )}
       <Stats
@@ -378,13 +409,39 @@ export default function Catalog({
           [Star, "Avaliações", d.rating],
         ]}
       />
-      {dashboard && (
-        <section className="surface register" hidden={!!q}>
-          <h2>
-            <Plus /> Cadastrar Trança
-          </h2>
-          <p>Adicione uma nova trança ao seu catálogo.</p>
-          <Editor done={() => {}} />
+      {dashboard && !q && (
+        <section className="schedulePreview">
+          <div className="flex">
+            <h2>Próximos atendimentos</h2>
+            <Link to="/admin/agendamentos">Ver agenda →</Link>
+          </div>
+          <div className="slots">
+            {upcoming.map((b) => (
+              <Link
+                key={b.id}
+                className="surface slot"
+                to="/admin/agendamentos"
+                state={{ bookingId: b.id }}
+              >
+                <img src={b.model.image} alt="" />
+                <div>
+                  <small>
+                    {b.day === today() ? "Hoje" : br(b.day).slice(0, 5)} ·{" "}
+                    {b.time}
+                  </small>
+                  <b>{b.name}</b>
+                  <span>{b.model.name}</span>
+                </div>
+                <i
+                  title={b.status}
+                  aria-label={b.status}
+                  role="img"
+                  className={b.status}
+                />
+              </Link>
+            ))}
+          </div>
+          {!upcoming.length && <p>Sem atendimentos futuros.</p>}
         </section>
       )}
       {dashboard ? (
@@ -440,6 +497,7 @@ export default function Catalog({
         </section>
       ) : (
         <>
+          {tools}
           <div className="models">
             {rows.map((s) => (
               <article className="surface" key={s.id}>
@@ -457,6 +515,14 @@ export default function Catalog({
           </div>
           {pager}
         </>
+      )}
+      {dashboard && (
+        <section id="cadastro" className="surface register" hidden={!!q}>
+          <h2>
+            <Plus /> Cadastrar Trança
+          </h2>
+          <Editor done={() => {}} />
+        </section>
       )}
       {edit !== undefined && (
         <Modal

@@ -1,3 +1,4 @@
+import { useLocation } from "react-router-dom";
 import { useState } from "react";
 import {
   CalendarDays,
@@ -28,9 +29,12 @@ import {
 } from "./ui";
 const statuses = ["Confirmado", "Pendente", "Cancelado", "Concluído"];
 export default function Agenda() {
-  const { data, run, busy, ask } = usePanel(),
-    [month, set] = useState(today().slice(0, 7)),
-    [day, pick] = useState(""),
+  const location = useLocation();
+  const { data, run, busy, ask } = usePanel();
+  const selectedDay =
+    data.bookings.find((b) => b.id === location.state?.bookingId)?.day ?? "";
+  const [month, set] = useState((selectedDay || today()).slice(0, 7)),
+    [day, pick] = useState(selectedDay),
     [all, period] = useState(false),
     [query, search] = useState(""),
     [status, filter] = useState(""),
@@ -77,7 +81,11 @@ export default function Agenda() {
     <>
       <Heading
         title="Agendamentos"
-        sub="Gerencie seus agendamentos e acompanhe sua agenda."
+        sub={
+          day
+            ? "Atendimentos de " + br(day)
+            : "Selecione um dia para filtrar os atendimentos."
+        }
       >
         <div className="line">
           <button
@@ -107,7 +115,7 @@ export default function Agenda() {
       </Heading>
       <Stats
         items={[
-          [CalendarDays, "Total de Agendamentos", list.length],
+          [CalendarDays, "Agendamentos", list.length],
           [CircleCheck, "Confirmados", total("Confirmado")],
           [Clock, "Pendentes", total("Pendente")],
           [OctagonX, "Cancelados", total("Cancelado")],
